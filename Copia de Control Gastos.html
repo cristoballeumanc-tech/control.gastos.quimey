@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Control Finanzas - Club de Pádel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --primary: #00c853;
+      --primary-dark: #009624;
+      --bg: #f5f5f5;
+      --card-bg: #ffffff;
+      --text-main: #222222;
+      --text-muted: #666666;
+      --danger: #d32f2f;
+      --border-radius: 12px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card--ingreso span.value { color: var(--primary-dark); }
+    .card--gasto span.value { color: var(--danger); }
+
+    .filters { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .filters button.active { background: var(--primary); color: #fff; }
+
+    .form-card {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .field input, .field select, .field textarea {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 999px; }
+    .btn-secondary { background: #fff; border: 1px solid #ddd; padding: 6px 10px; border-radius: 999px; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; padding: 6px 10px; border-radius: 999px; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; min-width: 780px; }
+    th, td { padding: 6px; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .tag--ingreso { color: var(--primary-dark); }
+    .tag--gasto { color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Control de Finanzas - Club de Pádel</h1>
+    <p>Datos guardados en este dispositivo (localStorage).</p>
+  </header>
+
+  <!-- Resumen -->
+  <section class="summary">
+    <div class="card card--ingreso">
+      <span class="label">Ingresos</span>
+      <span class="value" id="summaryIngresos">$0</span>
+      <span id="summaryIngresosCount" class="small-text">0 movimientos</span>
+    </div>
+
+    <div class="card card--gasto">
+      <span class="label">Gastos</span>
+      <span class="value" id="summaryGastos">$0</span>
+      <span id="summaryGastosCount" class="small-text">0 movimientos</span>
+    </div>
+
+    <div class="card">
+      <span class="label">Balance</span>
+      <span class="value" id="summaryBalance">$0</span>
+      <span id="summaryPeriodoLabel" class="small-text">Periodo: Todo</span>
+    </div>
+  </section>
+
+  <!-- Filtros -->
+  <section class="filters">
+    <select id="filterTipo">
+      <option value="all">Todos</option>
+      <option value="Ingreso">Ingresos</option>
+      <option value="Gasto">Gastos</option>
+    </select>
+
+    <button data-period="all" class="active">Todo</button>
+    <button data-period="day">Hoy</button>
+    <button data-period="week">Semana</button>
+    <button data-period="month">Mes</button>
+
+    <input type="search" id="filterSearch" placeholder="Buscar..." style="flex:1;">
+  </section>
+
+  <!-- Formulario -->
+  <section class="form-card">
+    <form id="movForm">
+      <div class="form-grid">
+
+        <div class="field">
+          <label>Fecha</label>
+          <input type="date" id="fecha" required>
+        </div>
+
+        <div class="field">
+          <label>Tipo</label>
+          <select id="tipo" required>
+            <option value="Ingreso">Ingreso</option>
+            <option value="Gasto">Gasto</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Categoría</label>
+          <input type="text" id="categoria" required>
+        </div>
+
+        <div class="field">
+          <label>Detalle</label>
+          <input type="text" id="subcategoria">
+        </div>
+
+        <div class="field">
+          <label>Monto</label>
+          <input type="number" id="monto" step="any" min="0" required>
+        </div>
+
+        <div class="field">
+          <label>Medio</label>
+          <input type="text" id="medio">
+        </div>
+
+        <div class="field">
+          <label>Responsable</label>
+          <input type="text" id="responsable">
+        </div>
+
+        <div class="field">
+          <label>Observaciones</label>
+          <textarea id="obs"></textarea>
+        </div>
+
+      </div>
+
+      <div style="margin-top:10px; display:flex; justify-content:space-between;">
+        <button class="btn-primary" type="submit">Agregar</button>
+
+        <div>
+          <button type="button" class="btn-secondary" id="btnExport">Exportar</button>
+          <button type="button" class="btn-secondary" id="btnImport">Importar</button>
+          <button type="button" class="btn-danger" id="btnClear">Borrar todo</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- Tabla -->
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo</th>
+          <th>Categoría</th>
+          <th>Detalle</th>
+          <th>Monto</th>
+          <th>Medio</th>
+          <th>Responsable</th>
+          <th>Obs</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="movTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "club_padel_movimientos_v1";
+  let movimientos = [];
+  let currentPeriod = "all";
+
+  const els = {
+    summaryIngresos: document.getElementById("summaryIngresos"),
+    summaryGastos: document.getElementById("summaryGastos"),
+    summaryBalance: document.getElementById("summaryBalance"),
+    summaryIngresosCount: document.getElementById("summaryIngresosCount"),
+    summaryGastosCount: document.getElementById("summaryGastosCount"),
+    summaryPeriodoLabel: document.getElementById("summaryPeriodoLabel"),
+    movTableBody: document.getElementById("movTableBody"),
+    movForm: document.getElementById("movForm"),
+
+    fecha: document.getElementById("fecha"),
+    tipo: document.getElementById("tipo"),
+    categoria: document.getElementById("categoria"),
+    subcategoria: document.getElementById("subcategoria"),
+    monto: document.getElementById("monto"),
+    medio: document.getElementById("medio"),
+    responsable: document.getElementById("responsable"),
+    obs: document.getElementById("obs"),
+
+    filterTipo: document.getElementById("filterTipo"),
+    filterSearch: document.getElementById("filterSearch"),
+    filterButtons: document.querySelectorAll("button[data-period]"),
+
+    btnExport: document.getElementById("btnExport"),
+    btnImport: document.getElementById("btnImport"),
+    btnClear: document.getElementById("btnClear"),
+  };
+
+  function formatCLP(v) {
+    return "$" + Number(v).toLocaleString("es-CL");
+  }
+
+  function parseFechaLocal(str) {
+    const [y, m, d] = str.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function loadFromStorage() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    movimientos = raw ? JSON.parse(raw) : [];
+  }
+
+  function saveToStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(movimientos));
+  }
+
+  function getPeriodBounds(period) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (period === "day") return { start: today, end: new Date(today.getTime() + 86400000), label: "Hoy" };
+
+    if (period === "week") {
+      const start = new Date(today);
+      start.setDate(start.getDate() - (today.getDay() + 6) % 7);
+      return { start, end: new Date(start.getTime() + 604800000), label: "Semana" };
+    }
+
+    if (period === "month")
+      return { start: new Date(today.getFullYear(), today.getMonth(), 1),
+               end: new Date(today.getFullYear(), today.getMonth() + 1, 1),
+               label: "Mes" };
+
+    return { start: null, end: null, label: "Todo" };
+  }
+
+  function filterMovimientos() {
+    const tipo = els.filterTipo.value;
+    const search = els.filterSearch.value.toLowerCase();
+    const { start, end, label } = getPeriodBounds(currentPeriod);
+
+    els.summaryPeriodoLabel.textContent = "Periodo: " + label;
+
+    return movimientos.filter((m) => {
+      const date = parseFechaLocal(m.fecha);
+
+      if (start && date < start) return false;
+      if (end && date >= end) return false;
+
+      if (tipo !== "all" && m.tipo !== tipo) return false;
+
+      if (search) {
+        const txt = `${m.categoria} ${m.subcategoria} ${m.medio} ${m.obs}`.toLowerCase();
+        if (!txt.includes(search)) return false;
+      }
+
+      return true;
+    });
+  }
+
+  function render() {
+    const data = filterMovimientos().sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+
+    let ing = 0, gas = 0, ingC = 0, gasC = 0;
+
+    els.movTableBody.innerHTML = "";
+
+    data.forEach((m) => {
+      const monto = Number(m.monto);
+
+      if (m.tipo === "Ingreso") { ing += monto; ingC++; }
+      else { gas += monto; gasC++; }
+
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td>${parseFechaLocal(m.fecha).toLocaleDateString("es-CL")}</td>
+        <td><span class="tag ${m.tipo === 'Ingreso' ? 'tag--ingreso' : 'tag--gasto'}">${m.tipo}</span></td>
+        <td>${m.categoria}</td>
+        <td>${m.subcategoria || ""}</td>
+        <td>${formatCLP(monto)}</td>
+        <td>${m.medio || ""}</td>
+        <td>${m.responsable || ""}</td>
+        <td>${m.obs || ""}</td>
+        <td><button class="btn-secondary" data-delete="${m.id}">✕</button></td>
+      `;
+
+      els.movTableBody.appendChild(tr);
+    });
+
+    els.summaryIngresos.textContent = formatCLP(ing);
+    els.summaryGastos.textContent = formatCLP(gas);
+    els.summaryBalance.textContent = formatCLP(ing - gas);
+    els.summaryIngresosCount.textContent = `${ingC} movimientos`;
+    els.summaryGastosCount.textContent = `${gasC} movimientos`;
+  }
+
+  function addMovimiento(e) {
+    e.preventDefault();
+
+    const mov = {
+      id: Date.now(),
+      fecha: els.fecha.value,
+      tipo: els.tipo.value,
+      categoria: els.categoria.value,
+      subcategoria: els.subcategoria.value,
+      monto: els.monto.value,
+      medio: els.medio.value,
+      responsable: els.responsable.value,
+      obs: els.obs.value,
+    };
+
+    movimientos.push(mov);
+    saveToStorage();
+    render();
+    els.movForm.reset();
+    setDefaultDate();
+  }
+
+  function setDefaultDate() {
+    els.fecha.value = new Date().toISOString().slice(0, 10);
+  }
+
+  function deleteMovimiento(id) {
+    movimientos = movimientos.filter((m) => m.id != id);
+    saveToStorage();
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-delete]");
+    if (btn && confirm("¿Eliminar?")) deleteMovimiento(btn.dataset.delete);
+  });
+
+  els.filterButtons.forEach(btn =>
+    btn.addEventListener("click", () => {
+      els.filterButtons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentPeriod = btn.dataset.period;
+      render();
+    })
+  );
+
+  els.filterTipo.addEventListener("change", render);
+  els.filterSearch.addEventListener("input", render);
+
+  els.btnExport.addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = "data:text/json," + encodeURIComponent(JSON.stringify(movimientos));
+    a.download = "movimientos.json";
+    a.click();
+  });
+
+  els.btnImport.addEventListener("click", () => {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "application/json";
+
+    input.onchange = e => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        movimientos = JSON.parse(reader.result);
+        saveToStorage(); render();
+      };
+      reader.readAsText(e.target.files[0]);
+    };
+
+    input.click();
+  });
+
+  els.btnClear.addEventListener("click", () => {
+    if (confirm("¿Borrar TODO?")) {
+      movimientos = [];
+      saveToStorage();
+      render();
+    }
+  });
+
+  els.movForm.addEventListener("submit", addMovimiento);
+
+  setDefaultDate();
+  loadFromStorage();
+  render();
+</script>
+</body>
+</html>
